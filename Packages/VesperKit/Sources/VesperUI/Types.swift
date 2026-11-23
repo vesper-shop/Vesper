@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import Observation
 
 public struct TagChip: Hashable, Sendable {
     public let name: String
@@ -94,4 +95,21 @@ struct ScrollSpan: Equatable {
     var offset: CGFloat = 0
     var visible: CGFloat = 0
     var total: CGFloat = 0
+}
+
+struct ScrollTravel: Equatable {
+    let offset: CGFloat
+    let depth: CGFloat
+    let overscrolled: Bool
+}
+
+@MainActor @Observable
+public final class Header {
+    var shift: CGFloat = 0
+    var height: CGFloat = 0
+    var held = false
+
+    var progress: CGFloat { height > 0 ? shift / height : 0 }
+
+    public init() {}
 }

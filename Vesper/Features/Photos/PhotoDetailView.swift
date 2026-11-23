@@ -26,6 +26,7 @@ struct PhotoDetailView: View {
                     } content: {
                         PhotoImage(photo: photo, thumbnail: false, mode: .fit)
                             .aspectRatio(photo.ratio, contentMode: .fit)
+                            .accessibilityLabel(photo.title.isEmpty ? "Photo" : photo.title)
                     }
                     .containerRelativeFrame([.horizontal, .vertical])
                 }
@@ -119,6 +120,7 @@ struct PhotoDetailView: View {
         }
         .foregroundStyle(Theme.onDark)
         .tint(Theme.onDark)
+        .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Space.lg)
         .glassEffect(.regular, in: .rect(cornerRadius: 28))

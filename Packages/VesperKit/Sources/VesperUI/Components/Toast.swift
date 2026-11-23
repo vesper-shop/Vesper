@@ -3,10 +3,10 @@ import SwiftUI
 public struct ToastModifier: ViewModifier {
     @Binding var message: ToastMessage?
     @GestureState private var drag: CGFloat = 0
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     public func body(content: Content) -> some View {
         content
-            .environment(\.toasting, message != nil)
             .overlay(alignment: .bottom) {
                 if let message {
                     HStack(spacing: 14) {
@@ -42,8 +42,9 @@ public struct ToastModifier: ViewModifier {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .accessibilityElement(children: .combine)
                     .task(id: message.id) {
+                        AccessibilityNotification.Announcement(message.text).post()
                         do {
-                            try await Task.sleep(for: .seconds(4))
+                            try await Task.sleep(for: .seconds(voiceOver && message.action != nil ? 12 : 4))
                         } catch {
                             return
                         }
@@ -53,10 +54,6 @@ public struct ToastModifier: ViewModifier {
             }
             .animation(Theme.Motion.quick, value: message)
     }
-}
-
-extension EnvironmentValues {
-    @Entry public var toasting = false
 }
 
 extension View {

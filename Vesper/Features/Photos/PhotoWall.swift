@@ -5,6 +5,7 @@ import VesperUI
 struct PhotoWall: View {
     let session: PhotosSession
     let zoom: Namespace.ID
+    let header: Header
     @AppStorage("moment.lanes") private var lanes = 2
     @Environment(\.horizontalSizeClass) private var width
 
@@ -39,6 +40,7 @@ struct PhotoWall: View {
             }
             Color.clear.frame(height: Theme.Space.tail)
         }
+        .retracts(header)
         .backToTop()
         .id(session.tag)
         .sensoryFeedback(.selection, trigger: lanes)

@@ -17,7 +17,6 @@ public enum Theme {
     public static let shadow = Color(light: Palette.black, dark: Palette.black)
     /// `--color-image-scrim`: text laid over photographs.
     public static let scrim = Color(light: Palette.black, dark: Palette.black).opacity(0.78)
-    /// `--color-on-dark`.
     public static let onDark = Color(light: Palette.white, dark: Palette.white)
 
     /// `--radius-*`, scaled for touch: desktop pixels read small on a phone.

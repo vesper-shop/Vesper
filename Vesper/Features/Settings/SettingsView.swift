@@ -81,15 +81,13 @@ private struct AccountSection: View {
             }
             Button("Sign Out", role: .destructive) { Task { await signOut() } }
                 .foregroundStyle(Theme.error)
-            Link("Delete Account…", destination: URL(string: "settings#danger", relativeTo: Identity.origin)!)
-                .foregroundStyle(Theme.error)
             if let error {
                 Text(error).foregroundStyle(Theme.error)
             }
         } header: {
             Text("Account")
         } footer: {
-            Text("Signed in with your Vesper passkey; widgets and Siri use the same account. Deleting your account opens Vesper on the web and removes every entry and photo.")
+            Text("Signed in with your Vesper passkey; widgets and Siri use the same account.")
         }
         .disabled(working)
         .task {

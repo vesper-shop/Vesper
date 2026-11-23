@@ -63,7 +63,7 @@ final class PhotosSession {
 
     func syncTags() async {
         do {
-            tags = try await Entries.tags()
+            tags = try await Photos.tags()
         } catch {
             if case .failed? = failed(error) { notice = error.localizedDescription }
         }

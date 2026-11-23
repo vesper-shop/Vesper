@@ -6,6 +6,7 @@ struct PhotosView: View {
     @Environment(AppModel.self) private var model
     @Namespace private var zoom
     @State private var toast: ToastMessage?
+    @State private var header = Header()
 
     var body: some View {
         @Bindable var session = model.photos
@@ -15,12 +16,10 @@ struct PhotosView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .symmetricInsets()
                 .background(Theme.background)
-                .navigationTitle("Photos")
-                #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                #endif
-                .safeAreaBar(edge: .top) {
-                    if !session.tags.isEmpty {
+                .header(header, title: Text("Photos")) {
+                    EmptyView()
+                } accessory: {
+                    if !session.tags.isEmpty || session.tag != nil {
                         TagBar(tags: session.tags.map { .init(name: $0.name, count: $0.count) }, selection: $session.tag)
                     }
                 }
@@ -53,7 +52,7 @@ struct PhotosView: View {
                 EmptyState("No Photos Yet", message: Text("Photos added to entries appear here."))
             }
         } else {
-            PhotoWall(session: session, zoom: zoom).tabSwipe()
+            PhotoWall(session: session, zoom: zoom, header: header).tabSwipe()
         }
     }
 }

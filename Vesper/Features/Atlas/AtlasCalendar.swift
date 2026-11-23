@@ -32,6 +32,7 @@ struct AtlasCalendar: View {
                                 Text(weekdays[index])
                                     .font(Theme.Font.monoCaption)
                                     .foregroundStyle(Theme.mutedForeground)
+                                    .accessibilityHidden(true)
                             }
                             ForEach(0..<lead, id: \.self) { _ in
                                 Color.clear.aspectRatio(1, contentMode: .fit)
@@ -79,7 +80,8 @@ struct AtlasCalendar: View {
                                                 .matchedTransitionSource(id: day, in: zoom)
                                         }
                                         .buttonStyle(.press)
-                                        .accessibilityLabel(Text(day, format: .dateTime.month().day()))
+                                        .accessibilityLabel(Text(day, format: .dateTime.weekday(.wide).month(.wide).day()))
+                                        .accessibilityValue(photos.map { "^[\($0.count) photo](inflect: true)" } ?? "^[\(month.entries[day]!) entry](inflect: true)")
                                     } else {
                                         Theme.muted.opacity(0.4)
                                             .aspectRatio(1, contentMode: .fit)
@@ -89,6 +91,7 @@ struct AtlasCalendar: View {
                                                     .font(Theme.Font.monoCaption.weight(today ? .semibold : .regular))
                                                     .foregroundStyle(today ? Theme.accent : Theme.mutedForeground.opacity(0.6))
                                             }
+                                            .accessibilityHidden(!today)
                                     }
                                 }
                                 .overlay {

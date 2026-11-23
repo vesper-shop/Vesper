@@ -10,20 +10,31 @@ public struct TagBar: View {
     }
 
     public var body: some View {
-        // The container wraps the scroll view; nesting it inside misplaces the glass layer.
-        GlassEffectContainer(spacing: 8) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(tags, id: \.name) { tag in
-                        chip(tag)
+        let selected = selection.map { name in [tags.first { $0.name == name } ?? TagChip(name: name, count: 0)] } ?? []
+        let ordered = selected + tags.filter { $0.name != selection }
+        ScrollViewReader { proxy in
+            // The container wraps the scroll view; nesting it inside misplaces the glass layer.
+            GlassEffectContainer(spacing: 8) {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(ordered, id: \.name) { tag in
+                            chip(tag)
+                        }
                     }
+                    .padding(.horizontal)
+                    .padding(.vertical, 6)
+                    .id(Self.start)
                 }
-                .padding(.horizontal)
-                .padding(.vertical, 6)
+                .rail()
             }
-            .rail()
+            .onChange(of: selection) {
+                guard selection != nil else { return }
+                withAnimation(Theme.Motion.gentle) { proxy.scrollTo(Self.start, anchor: .leading) }
+            }
         }
     }
+
+    private static let start = "start"
 
     private func chip(_ tag: TagChip) -> some View {
         let selected = selection == tag.name
@@ -46,6 +57,10 @@ public struct TagBar: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Tag \(tag.name)")
+        .accessibilityValue("^[\(tag.count) entry](inflect: true)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(selected ? "Clears the filter" : "Filters by this tag")
         .glassEffect(selected ? .regular.tint(Theme.accent).interactive() : .regular.interactive(), in: .capsule)
     }
 }

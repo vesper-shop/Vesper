@@ -2,12 +2,13 @@ import Consumers
 import SwiftUI
 import VesperUI
 
-/// `perform` nil shows the entry read-only, without its actions.
+/// `perform` nil shows the entry read-only: it can be selected and shared, not changed.
 struct EntryCard: View {
     let item: EntryItem
     let busy: Bool
     let zoom: Namespace.ID
     let perform: ((EntryAction) -> Void)?
+    @State private var selecting = false
 
     private var entry: Entry { item.entry }
 
@@ -43,23 +44,21 @@ struct EntryCard: View {
                         .transition(.symbolEffect(.appear))
                         .accessibilityLabel("Favorite")
                 }
-                if let perform {
-                    Menu {
-                        actions(perform)
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .frame(width: 44, height: 36)
-                            .contentShape(.rect)
-                            .padding(.vertical, -7)
-                            .padding(.trailing, -8)
-                    }
-                    .menuStyle(.button)
-                    .buttonStyle(.plain)
-                    .menuIndicator(.hidden)
-                    .disabled(busy)
-                    .accessibilityLabel("Actions")
-                    .help("Actions")
+                Menu {
+                    menu
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 44, height: 36)
+                        .contentShape(.rect)
+                        .padding(.vertical, -7)
+                        .padding(.trailing, -8)
                 }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .disabled(busy)
+                .accessibilityLabel("Actions")
+                .help("Actions")
             }
             .font(Theme.Font.meta)
             .foregroundStyle(Theme.mutedForeground)
@@ -84,7 +83,7 @@ struct EntryCard: View {
                         }
                         .buttonStyle(.press)
                         .contextMenu { PhotoMenu(photo: photo) }
-                        .accessibilityLabel("Photo")
+                        .accessibilityLabel(photo.title.isEmpty ? "Photo" : photo.title)
                     }
                 }
             }
@@ -95,6 +94,8 @@ struct EntryCard: View {
                         if let perform {
                             Button { perform(.filter(tag: tag)) } label: { Badge("#\(tag)") }
                                 .buttonStyle(.press)
+                                .accessibilityLabel("Tag \(tag)")
+                                .accessibilityHint("Filters by this tag")
                         } else {
                             Badge("#\(tag)")
                         }
@@ -103,26 +104,54 @@ struct EntryCard: View {
             }
         }
         .card()
-        .contextMenu {
-            if let perform { actions(perform) }
-        }
+        .accessibilityActions { menu }
+        .contextMenu { menu }
+        .sheet(isPresented: $selecting) { Selection(item: item) }
         .sensoryFeedback(.selection, trigger: [entry.pinned, entry.favorite])
     }
 
     @ViewBuilder
-    private func actions(_ perform: @escaping (EntryAction) -> Void) -> some View {
-        Button(entry.pinned ? "Unpin" : "Pin", systemImage: entry.pinned ? "star.slash" : "star") { perform(.toggle(.pinned)) }
-        Button(entry.favorite ? "Unfavorite" : "Favorite", systemImage: entry.favorite ? "heart.slash" : "heart") { perform(.toggle(.favorite)) }
-        Button("Edit", systemImage: "pencil") { perform(.edit) }
-        Button(entry.archived ? "Restore" : "Archive", systemImage: entry.archived ? "tray.and.arrow.up" : "archivebox") { perform(.toggle(.archived)) }
-        Divider()
+    private var menu: some View {
+        if let perform {
+            Button(entry.pinned ? "Unpin" : "Pin", systemImage: entry.pinned ? "star.slash" : "star") { perform(.toggle(.pinned)) }
+            Button(entry.favorite ? "Unfavorite" : "Favorite", systemImage: entry.favorite ? "heart.slash" : "heart") { perform(.toggle(.favorite)) }
+            Button("Edit", systemImage: "pencil") { perform(.edit) }
+            Button(entry.archived ? "Restore" : "Archive", systemImage: entry.archived ? "tray.and.arrow.up" : "archivebox") { perform(.toggle(.archived)) }
+            Divider()
+        }
+        if !item.document.blocks.isEmpty {
+            Button("Select Text", systemImage: "character.cursor.ibeam") { selecting = true }
+        }
         ShareLink(item: entry.content)
-        Divider()
-        Button("Delete", systemImage: "trash", role: .destructive) { perform(.delete) }
+        if let perform {
+            Divider()
+            Button("Delete", systemImage: "trash", role: .destructive) { perform(.delete) }
+        }
     }
 }
 
 extension EntryCard {
+    struct Selection: View {
+        let item: EntryItem
+        @Environment(\.dismiss) private var dismiss
+
+        var body: some View {
+            NavigationStack {
+                SelectableText(item.document)
+                    .navigationTitle(Text(item.entry.occurred, format: .dateTime.month(.abbreviated).day().hour().minute()))
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { dismiss() }
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+
     /// `lines` are body line widths as fractions of the card; bars sit on the body's line pitch.
     struct Skeleton: View {
         let lines: [CGFloat]

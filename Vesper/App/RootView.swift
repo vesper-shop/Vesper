@@ -27,6 +27,9 @@ struct RootView: View {
                 .tabViewStyle(.sidebarAdaptable)
                 #if os(iOS)
                 .tabBarMinimizeBehavior(.onScrollDown)
+                .tabViewBottomAccessory(isEnabled: model.tab == .timeline && model.timeline.problem != .signedOut) {
+                    ComposeBar()
+                }
                 #endif
                 .sheet(item: $model.compose) { EntryEditor(entry: nil, camera: $0.camera) }
                 .transition(.opacity)

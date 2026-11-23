@@ -29,6 +29,12 @@ public enum Photos {
         return photos
     }
 
+    /// Tags of entries that hold photos, so no tag here filters to an empty wall.
+    public static func tags() async throws -> [TagCount] {
+        let list: TagList = try await Client().json("tags", query: [.init(name: "on", value: "photos")], operation: "List photo tags")
+        return list.tags
+    }
+
     public static func metadata(_ source: Data) throws -> PhotoMetadata {
         try Media.metadata(source)
     }

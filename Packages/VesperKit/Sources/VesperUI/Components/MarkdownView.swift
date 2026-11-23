@@ -32,6 +32,7 @@ private enum Metrics {
 
 private struct BlockView: View {
     let block: MarkdownBlock
+    @Environment(\.scrolling) private var scrolling
 
     var body: some View {
         switch block {
@@ -45,6 +46,9 @@ private struct BlockView: View {
                     .padding(12)
             }
             .scrollIndicators(.hidden)
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { scrolling() }
+            }
             .background(Theme.muted.opacity(0.5), in: .rect(cornerRadius: Theme.Radius.lg))
             .overlay {
                 RoundedRectangle(cornerRadius: Theme.Radius.lg).strokeBorder(Theme.border)
@@ -134,6 +138,7 @@ private struct QuoteFrame<Content: View>: View {
 
 private struct TableView: View {
     let table: TableBlock
+    @Environment(\.scrolling) private var scrolling
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -155,6 +160,9 @@ private struct TableView: View {
             .overlay { Rectangle().strokeBorder(Theme.border) }
         }
         .scrollIndicators(.hidden)
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting { scrolling() }
+        }
     }
 
     private func cell(_ content: AttributedString, column: Int) -> some View {
@@ -175,6 +183,11 @@ private extension TableBlock.Alignment {
         case .trailing: .trailing
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Reports a nested horizontal scroll, whose drag must not also page tabs.
+    @Entry public var scrolling: @MainActor () -> Void = {}
 }
 
 enum InlineStyle {

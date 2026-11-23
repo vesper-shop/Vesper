@@ -8,6 +8,7 @@ struct TimelineView: View {
     @State private var editing: Entry?
     @State private var deleting: Entry?
     @State private var searching = false
+    @State private var header = Header()
     @State private var toast: ToastMessage?
 
     var body: some View {
@@ -18,11 +19,35 @@ struct TimelineView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .symmetricInsets()
                 .background(Theme.background)
-                .navigationTitle(session.filters.display.title)
-                #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                #endif
-                .safeAreaBar(edge: .top) {
+                .header(header, title: Text(session.filters.display.title), pinned: searching) {
+                    Button {
+                        withAnimation(Theme.Motion.quick) { searching = true }
+                    } label: {
+                        Label("Search", systemImage: "magnifyingglass")
+                    }
+                    .help("Search entries")
+                    .keyboardShortcut("f")
+                    .disabled(searching)
+                    Menu {
+                        Picker("Display", selection: $session.filters.display) {
+                            ForEach(EntryDisplay.allCases) { display in
+                                Label(display.title, systemImage: display.symbol)
+                            }
+                        }
+                    } label: {
+                        Label("Display", systemImage: session.filters.display.symbol)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .help("Show all, public, favorite or archived entries")
+                    #if os(macOS)
+                    Button { model.compose = Compose(camera: false) } label: {
+                        Label("New Entry", systemImage: "square.and.pencil")
+                    }
+                    .help("New entry")
+                    .keyboardShortcut("n")
+                    .disabled(session.problem == .signedOut)
+                    #endif
+                } accessory: {
                     VStack(spacing: 0) {
                         if searching {
                             SearchBar(text: $session.filters.search, prompt: "Search entries") {
@@ -33,55 +58,11 @@ struct TimelineView: View {
                             }
                             .transition(.move(edge: .top).combined(with: .opacity))
                         }
-                        if !session.tags.isEmpty {
+                        if !session.tags.isEmpty || session.filters.tag != nil {
                             TagBar(tags: session.tags.map { .init(name: $0.name, count: $0.count) }, selection: $session.filters.tag)
                         }
                     }
                 }
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            withAnimation(Theme.Motion.quick) { searching = true }
-                        } label: {
-                            Label("Search", systemImage: "magnifyingglass")
-                        }
-                        .help("Search entries")
-                        .keyboardShortcut("f")
-                        .disabled(searching)
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Menu {
-                            Picker("Display", selection: $session.filters.display) {
-                                ForEach(EntryDisplay.allCases) { display in
-                                    Label(display.title, systemImage: display.symbol)
-                                }
-                            }
-                        } label: {
-                            Label("Display", systemImage: session.filters.display.symbol)
-                                .contentTransition(.symbolEffect(.replace))
-                        }
-                        .help("Show all, public, favorite or archived entries")
-                    }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    if session.problem != .signedOut {
-                        Button { model.compose = Compose(camera: false) } label: {
-                            Image(systemName: "square.and.pencil")
-                                .font(.title2.weight(.semibold))
-                                .symbolEffect(.bounce, value: model.compose != nil)
-                                .frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(.glassProminent)
-                        .buttonBorderShape(.circle)
-                        .sensoryFeedback(.impact(weight: .light), trigger: model.compose != nil) { _, new in new }
-                        .keyboardShortcut("n")
-                        .accessibilityLabel("New Entry")
-                        .help("New entry")
-                        .padding(Theme.Space.lg)
-                        .transition(.scale.combined(with: .opacity))
-                    }
-                }
-                .animation(Theme.Motion.bouncy, value: session.problem)
                 .refreshable {
                     await session.load()
                     await session.syncTags()
@@ -180,6 +161,7 @@ struct TimelineView: View {
                 .animation(Theme.Motion.gentle, value: sections.timeline.map(\.id))
             }
             .scrollDismissesKeyboard(.immediately)
+            .retracts(header)
             .backToTop()
             .tabSwipe()
         }
@@ -229,8 +211,44 @@ private struct PinnedHeader: View {
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .capsule)
+        .accessibilityLabel("Pinned, ^[\(count) entry](inflect: true)")
+        .accessibilityValue(open ? "Expanded" : "Collapsed")
     }
 }
+
+#if os(iOS)
+/// The timeline's way to write, kept with the tab bar: the system docks it beside the bar when the
+/// bar minimizes and lifts it back when the bar expands, so the bar never covers it.
+struct ComposeBar: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    var body: some View {
+        Button { model.compose = Compose(camera: false) } label: {
+            Label {
+                if placement == .inline {
+                    Text("New Entry")
+                } else {
+                    Text("What happened today?").foregroundStyle(Theme.mutedForeground)
+                }
+            } icon: {
+                Image(systemName: "square.and.pencil")
+                    .foregroundStyle(Theme.accent)
+                    .symbolEffect(.bounce, value: model.compose != nil)
+            }
+            .font(Theme.Font.body.weight(.medium))
+            .foregroundStyle(Theme.foreground)
+            .frame(maxWidth: .infinity, alignment: placement == .inline ? .center : .leading)
+            .padding(.horizontal, Theme.Space.md)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut("n")
+        .sensoryFeedback(.impact(weight: .light), trigger: model.compose != nil) { _, new in new }
+        .accessibilityLabel("New Entry")
+    }
+}
+#endif
 
 #Preview {
     TimelineView()
