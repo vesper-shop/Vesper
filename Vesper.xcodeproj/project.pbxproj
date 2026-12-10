@@ -588,7 +588,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Vesper;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = me.youfind.vesper.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = me.youfind.vesper.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -611,7 +611,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Vesper;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = me.youfind.vesper.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = me.youfind.vesper.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
