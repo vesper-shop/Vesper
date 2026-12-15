@@ -3,8 +3,8 @@ import Identity
 import SwiftUI
 import VesperUI
 
-/// Consent and the passkey unlock live on noted-this.date, so signing in hands over to the
-/// system web sheet and comes back with the authorization code.
+/// Sign-in and consent live on my-auth, so signing in hands over to the system web sheet and
+/// comes back with the authorization code.
 struct SignInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var web
@@ -21,7 +21,7 @@ struct SignInView: View {
             VStack(spacing: Theme.Space.sm) {
                 Text("Vesper")
                     .font(Theme.Font.hero)
-                Text("Memos, photos and the places they happened, sealed by your passkey.")
+                Text("Memos, photos and the places they happened, kept encrypted.")
                     .font(Theme.Font.body)
                     .foregroundStyle(Theme.mutedForeground)
                     .multilineTextAlignment(.center)

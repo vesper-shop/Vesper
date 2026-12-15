@@ -28,8 +28,8 @@ public enum IdentityError: LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .signedOut: "Sign in with your Vesper account."
-        case .expired: "Your Vesper sign-in expired. Sign in again."
+        case .signedOut: "Sign in with your my-auth account."
+        case .expired: "Your sign-in expired. Sign in again."
         case .rejected(let reason): "Vesper declined the sign-in: \(reason)."
         case .status(let operation, let code): "Vesper \(operation) returned \(code)."
         }

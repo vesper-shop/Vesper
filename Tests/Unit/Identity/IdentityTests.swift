@@ -13,7 +13,7 @@ struct IdentityTests {
         URLProtocol.registerClass(Stub.self)
         let session = Session(refreshToken: "r1", account: Account(handle: "a@b.c", name: "A", picture: nil))
         try Vault.save(String(decoding: try JSONEncoder().encode(session), as: UTF8.self), for: account)
-        try Vault.save("test-client", for: "\(account)-client \(Identity.scope)")
+        try Vault.save("test-client", for: "\(account)-client \(Identity.registration)")
     }
 
     private func respond(_ status: Int, _ json: String) {
@@ -36,7 +36,7 @@ struct IdentityTests {
 
     @Test("Without its client a refresh reads as signed out, keeps the session and registers nothing") func clientless() async throws {
         respond(201, #"{"client_id": "fresh"}"#)
-        try Vault.delete("\(account)-client \(Identity.scope)")
+        try Vault.delete("\(account)-client \(Identity.registration)")
         let identity = Identity(vaultAccount: account)
         await #expect {
             try await identity.token()
@@ -95,14 +95,14 @@ struct IdentityTests {
 
     @Test("A client registered for other scopes is replaced by a new registration") func reregister() async throws {
         respond(201, #"{"client_id": "fresh"}"#)
-        try Vault.delete("\(account)-client \(Identity.scope)")
+        try Vault.delete("\(account)-client \(Identity.registration)")
         try Vault.save("stale", for: "\(account)-client entries:read offline_access")
         let authorization = try await Identity(vaultAccount: account).begin()
         let items = try #require(URLComponents(url: authorization.url, resolvingAgainstBaseURL: false)?.queryItems)
         #expect(items.first { $0.name == "client_id" }?.value == "fresh")
         #expect(Stub.state.withLock { $0.requests } == 1)
         try Vault.delete(account)
-        try Vault.delete("\(account)-client \(Identity.scope)")
+        try Vault.delete("\(account)-client \(Identity.registration)")
         try Vault.delete("\(account)-client entries:read offline_access")
     }
 }

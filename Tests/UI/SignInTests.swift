@@ -19,6 +19,6 @@ final class SignInTests: XCTestCase {
         XCTAssert(cancel.waitForExistence(timeout: 20))
         cancel.tap()
         XCTAssert(signIn.waitForExistence(timeout: 5))
-        XCTAssert(app.staticTexts["Memos, photos and the places they happened, sealed by your passkey."].exists)
+        XCTAssert(app.staticTexts["Memos, photos and the places they happened, kept encrypted."].exists)
     }
 }

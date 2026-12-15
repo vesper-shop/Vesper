@@ -87,7 +87,7 @@ private struct AccountSection: View {
         } header: {
             Text("Account")
         } footer: {
-            Text("Signed in with your Vesper passkey; widgets and Siri use the same account.")
+            Text("Signed in with my-auth; widgets and Siri use the same account.")
         }
         .disabled(working)
         .task {
