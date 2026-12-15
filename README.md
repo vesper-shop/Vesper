@@ -9,7 +9,7 @@
 - **Photos** — every photo as a wall, with ThumbHash placeholders and a zoomable pager
 - **Atlas** — every entry on a calendar, every photo on a map
 - **Widgets and shortcuts** — On This Day and Heatmap widgets, Control Center buttons to write or shoot, and "Write in Vesper" for Siri
-- **One sign-in** — Vesper OAuth with PKCE; the token stays in a Keychain group the widgets share
+- **One sign-in** — my-auth OAuth with PKCE; the token stays in a Keychain group the widgets share
 
 ## Develop
 

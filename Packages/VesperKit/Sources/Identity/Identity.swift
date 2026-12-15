@@ -7,15 +7,17 @@ public actor Identity {
     public static let callbackScheme = "vesper"
     public static let origin = URL(string: "https://noted-this.date")!
 
-    private static let issuer = origin.appending(path: "api/auth/oauth2/")
+    private static let account = "auth.yiming1234.cn"
+    private static let issuer = URL(string: "https://\(account)/api/auth/oauth2/")!
     private static let workspace = origin.appending(path: "api/workspace")
     private static let redirect = "vesper://oauth/callback"
     private static let resources = [origin.appending(path: "mcp").absoluteString]
     static let scope = "entries:create entries:read entries:update entries:delete photos:create photos:read tags:read offline_access"
+    /// A client belongs to the server and the scopes it was registered with.
+    static let registration = "\(account) \(scope)"
 
     private let vaultAccount: String
-    /// Vesper checks requested scopes against the ones registered, so a new scope needs a new client.
-    private var clientAccount: String { "\(vaultAccount)-client \(Self.scope)" }
+    private var clientAccount: String { "\(vaultAccount)-client \(Self.registration)" }
     private var access: (token: String, expiry: Date)?
     private var refreshing: Task<String, any Error>?
     private var epoch = 0
@@ -189,7 +191,7 @@ public actor Identity {
         )
     }
 
-    /// Vesper registers clients dynamically, so the first sign-in registers this app and keeps the id.
+    /// my-auth registers clients dynamically, so the first sign-in registers this app and keeps the id.
     private func clientID() async throws -> String {
         if let saved = try Vault.read(clientAccount) { return saved }
         var request = URLRequest(url: Self.issuer.appending(path: "register"), timeoutInterval: 30)

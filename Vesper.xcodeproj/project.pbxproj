@@ -457,7 +457,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Vesper/Vesper.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = Vesper/Vesper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Vesper/Info.plist;
@@ -492,7 +492,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Vesper/Vesper.entitlements;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = Vesper/Vesper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Vesper/Info.plist;
@@ -582,7 +582,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = VesperWidgets/VesperWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = VesperWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Vesper;
@@ -605,7 +605,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = VesperWidgets/VesperWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = VesperWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Vesper;

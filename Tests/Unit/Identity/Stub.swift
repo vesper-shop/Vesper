@@ -1,13 +1,13 @@
 import Foundation
 import Synchronization
 
-/// Answers every request to the token endpoint with `Stub.state`, after a delay long enough
+/// Answers every request to my-auth with `Stub.state`, after a delay long enough
 /// for concurrent callers to overlap, and counts the requests.
 final class Stub: URLProtocol {
     static let state = Mutex((requests: 0, status: 200, body: Data()))
 
     override class func canInit(with request: URLRequest) -> Bool {
-        request.url?.host() == "noted-this.date"
+        request.url?.host() == "auth.yiming1234.cn"
     }
 
     override class func canonicalRequest(for request: URLRequest) -> URLRequest {
