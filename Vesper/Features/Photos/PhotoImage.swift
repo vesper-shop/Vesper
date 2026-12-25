@@ -10,8 +10,21 @@ struct PhotoImage: View {
 
     @State private var image: CGImage?
 
-    nonisolated(unsafe) private static let cache = NSCache<NSString, CGImage>()
+    /// Originals decode to a hundred megabytes and more, so the cache is bounded by size.
+    nonisolated(unsafe) private static let cache = {
+        let cache = NSCache<NSString, CGImage>()
+        cache.totalCostLimit = 256 << 20
+        return cache
+    }()
     nonisolated private static let log = Logger(subsystem: "me.youfind.vesper", category: "photos")
+
+    /// A photo seen before shows at once, without decoding its placeholder first.
+    init(photo: Photo, thumbnail: Bool, mode: ContentMode) {
+        self.photo = photo
+        self.thumbnail = thumbnail
+        self.mode = mode
+        _image = State(initialValue: Self.cache.object(forKey: Self.key(photo, thumbnail)))
+    }
 
     var body: some View {
         Group {
@@ -25,18 +38,23 @@ struct PhotoImage: View {
         }
         .animation(Theme.Motion.gentle, value: image)
         .task(id: "\(photo.id)-\(thumbnail)") {
-            if !thumbnail, let loaded = await Self.load(photo, thumbnail: true) { image = loaded }
+            if !thumbnail, Self.cache.object(forKey: Self.key(photo, false)) == nil,
+               let loaded = await Self.load(photo, thumbnail: true) { image = loaded }
             if let loaded = await Self.load(photo, thumbnail: thumbnail) { image = loaded }
         }
     }
 
+    nonisolated private static func key(_ photo: Photo, _ thumbnail: Bool) -> NSString {
+        "\(photo.id)-\(thumbnail)" as NSString
+    }
+
     /// Nil when cancelled or after logging the failure, leaving the placeholder in place.
     nonisolated static func load(_ photo: Photo, thumbnail: Bool) async -> CGImage? {
-        let key = "\(photo.id)-\(thumbnail)" as NSString
+        let key = key(photo, thumbnail)
         if let cached = cache.object(forKey: key) { return cached }
         do {
             let image = try await Photos.image(photo, thumbnail: thumbnail)
-            cache.setObject(image, forKey: key)
+            cache.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
             return image
         } catch {
             if LoadProblem(error) != nil {

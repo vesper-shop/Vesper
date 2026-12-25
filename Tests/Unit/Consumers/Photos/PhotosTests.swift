@@ -22,7 +22,7 @@ struct PhotosTests {
         let hex = try #require(Photo.hex(base64URL: "1QcSHQRnh493V4dIh4eXh1h4kJUI"))
         #expect(hex == "d507121d0467878f77578748878797875878909508")
         #expect(Photo.base64URL(hex: hex) == "1QcSHQRnh493V4dIh4eXh1h4kJUI")
-        let image = try #require(ThumbHash.image(hex))
+        let image = ThumbHash.image(hex)
         #expect((image.width, image.height) == (23, 32))
     }
 }

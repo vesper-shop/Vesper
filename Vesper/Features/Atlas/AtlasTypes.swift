@@ -38,6 +38,27 @@ struct AtlasMonth: Identifiable {
     let entries: [Date: Int]
 
     var id: Date { month }
+
+    static func group(_ photos: [Photo], _ dates: [Date]) -> [AtlasMonth] {
+        let calendar = Calendar.current
+        // The current month always shows, so today has a place even before its first entry.
+        var days: [Date: [Date: [Photo]]] = [calendar.dateInterval(of: .month, for: .now)!.start: [:]]
+        var entries: [Date: [Date: Int]] = [:]
+        for photo in photos {
+            guard let date = photo.date else { continue }
+            days[calendar.dateInterval(of: .month, for: date)!.start, default: [:]][calendar.startOfDay(for: date), default: []].append(photo)
+        }
+        for date in dates {
+            entries[calendar.dateInterval(of: .month, for: date)!.start, default: [:]][calendar.startOfDay(for: date), default: 0] += 1
+        }
+        return Set(days.keys).union(entries.keys).sorted(by: >).map { month in
+            AtlasMonth(
+                month: month,
+                days: (days[month] ?? [:]).mapValues { $0.sorted { $0.date! < $1.date! } },
+                entries: entries[month] ?? [:]
+            )
+        }
+    }
 }
 
 enum AtlasRoute: Hashable {

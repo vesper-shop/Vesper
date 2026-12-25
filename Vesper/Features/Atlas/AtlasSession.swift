@@ -8,31 +8,12 @@ import Observation
 final class AtlasSession {
     private(set) var photos: [Photo] = []
     private(set) var dates: [Date] = []
+    /// Grouped once per load, because the views read it on every update.
+    private(set) var months = AtlasMonth.group([], [])
     private(set) var loading = true
     private(set) var problem: LoadProblem?
 
     private var generation = 0
-
-    var months: [AtlasMonth] {
-        let calendar = Calendar.current
-        // The current month always shows, so today has a place even before its first entry.
-        var photos: [Date: [Date: [Photo]]] = [calendar.dateInterval(of: .month, for: .now)!.start: [:]]
-        var entries: [Date: [Date: Int]] = [:]
-        for photo in self.photos {
-            guard let date = photo.date else { continue }
-            photos[calendar.dateInterval(of: .month, for: date)!.start, default: [:]][calendar.startOfDay(for: date), default: []].append(photo)
-        }
-        for date in dates {
-            entries[calendar.dateInterval(of: .month, for: date)!.start, default: [:]][calendar.startOfDay(for: date), default: 0] += 1
-        }
-        return Set(photos.keys).union(entries.keys).sorted(by: >).map { month in
-            AtlasMonth(
-                month: month,
-                days: (photos[month] ?? [:]).mapValues { $0.sorted { $0.date! < $1.date! } },
-                entries: entries[month] ?? [:]
-            )
-        }
-    }
 
     /// Reads every page before publishing, so the views never show a partial stream.
     func load() async {
@@ -45,16 +26,18 @@ final class AtlasSession {
             let photos = try await Photos.all()
             let loaded = try await dates
             guard current == generation else { return }
-            self.photos = photos
-            self.dates = loaded
+            show(photos, loaded)
             problem = nil
         } catch {
             guard current == generation, let problem = LoadProblem(error) else { return }
             self.problem = problem
-            if problem == .signedOut {
-                photos = []
-                dates = []
-            }
+            if problem == .signedOut { show([], []) }
         }
+    }
+
+    private func show(_ photos: [Photo], _ dates: [Date]) {
+        self.photos = photos
+        self.dates = dates
+        months = AtlasMonth.group(photos, dates)
     }
 }
