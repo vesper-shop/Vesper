@@ -65,24 +65,18 @@ public enum Entries {
     /// happens when its earliest photo was taken.
     public static func create(content: String, visibility: Entry.Visibility, photos: [Data], located: Bool) async throws -> Entry {
         let client = Client()
-        var uploads: [(digest: String, thumbnail: Data, meta: PhotoMeta)] = []
+        var uploads: [(digest: String, type: String, large: Data, thumbnail: Data, meta: PhotoMeta)] = []
         for source in photos {
-            let prepared = try Media.prepare(source)
+            let prepared = try Media.prepare(source, located: located)
             let digest = SHA256.hash(data: prepared.original).map { String(format: "%02x", $0) }.joined()
             _ = try await client.data(
                 "photos", method: "PUT",
-                body: .raw(prepared.original, type: "image/png", headers: ["x-content-sha256": digest]),
+                body: .raw(prepared.original, type: prepared.type, headers: ["x-content-sha256": digest]),
                 operation: "Upload photo"
             )
-            uploads.append((digest, prepared.thumbnail, PhotoMeta(
-                width: prepared.width,
-                height: prepared.height,
-                thumbHash: Photo.base64URL(hex: prepared.thumbHash),
-                takenAt: prepared.metadata.captured.flatMap(Photos.milliseconds),
-                geo: located ? prepared.metadata.geo : nil
-            )))
+            uploads.append((digest, prepared.type, prepared.large, prepared.thumbnail, prepared.meta))
         }
-        let draft = EntryDraft(body: body(content), tags: tags(in: content), visibility: visibility, occurredAt: uploads.compactMap(\.meta.takenAt).min())
+        let draft = EntryDraft(body: body(content), tags: tags(in: content), visibility: visibility, occurredAt: uploads.compactMap(\.meta.details.takenAt).min())
         let created: Created
         if uploads.isEmpty {
             created = try await client.json("entries", method: "POST", body: .json(draft), operation: "Create entry")
@@ -91,8 +85,9 @@ public enum Entries {
             form.field("entry", String(decoding: try JSONEncoder().encode(draft), as: UTF8.self))
             for upload in uploads {
                 form.field("digest", upload.digest)
+                form.file("large", filename: "large.jpg", type: "image/jpeg", upload.large)
                 form.file("thumb", filename: "thumb.jpg", type: "image/jpeg", upload.thumbnail)
-                form.field("mime", "image/png")
+                form.field("mime", upload.type)
                 form.field("meta", String(decoding: try JSONEncoder().encode(upload.meta), as: UTF8.self))
             }
             created = try await client.json("entries", method: "POST", body: .form(form), operation: "Create entry")

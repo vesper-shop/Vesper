@@ -17,7 +17,7 @@ struct EntriesTests {
         let json = Data("""
         {"meta":{"id":"1","occurred":"2026-08-05T11:33:17.191Z","visibility":"private",
         "pinned":"2026-08-05T11:33:17.191Z","favorite":null,"archived":null,"tags":["a"]},
-        "body":"hi\\n\\nmore","photos":[{"id":"p","width":4,"height":3,"takenAt":null,"geo":null,"thumbHash":"VRgKFQKAhcJ4h2hotWelaGHACDNb"}]}
+        "body":"hi\\n\\nmore","photos":[\(photo("p"))]}
         """.utf8)
         let entry = try Client.decoder.decode(EntryDocument.self, from: json).entry
         #expect(entry.content == "hi\n\nmore\n\n#a")

@@ -6,7 +6,7 @@ struct VesperApp: App {
     @State private var model: AppModel
 
     init() {
-        // Photo thumbnails and originals are immutable, so a generous HTTP cache pays off.
+        // Vesper confirms an unchanged photo without sending it again, so a generous HTTP cache pays off.
         URLCache.shared = URLCache(memoryCapacity: 64 << 20, diskCapacity: 512 << 20)
         let model = AppModel()
         _model = State(initialValue: model)

@@ -44,7 +44,7 @@ extension Network {
             #expect(Server.calls.first?.query == ["in": "archive", "q": "tea"])
         }
 
-        @Test("A photo's original goes up first, then the entry with its thumbnail and metadata") func create() async throws {
+        @Test("A photo's original goes up first, then the entry with its copies and metadata") func create() async throws {
             Server.answer { call in
                 call.method == "GET" ? (200, document("9")) : (201, #"{"id":"9"}"#)
             }
@@ -53,10 +53,11 @@ extension Network {
             let calls = Server.calls
             #expect(calls.map { "\($0.method) \($0.path)" } == ["PUT /api/photos", "POST /api/entries", "GET /api/entries/9"])
             let digest = SHA256.hash(data: calls[0].body).map { String(format: "%02x", $0) }.joined()
-            #expect(calls[0].headers["x-content-sha256"] == digest)
+            #expect(calls[0].headers["x-content-sha256"] == digest && calls[0].headers["Content-Type"] == "image/png")
             let form = String(decoding: calls[1].body, as: UTF8.self)
             #expect(calls[1].headers["Content-Type"]!.hasPrefix("multipart/form-data; boundary=vesper-"))
-            #expect(form.contains(digest) && form.contains(#"name="thumb"; filename="thumb.jpg""#))
+            #expect(form.contains(digest))
+            #expect(form.contains(#"name="large"; filename="large.jpg""#) && form.contains(#"name="thumb"; filename="thumb.jpg""#))
             #expect(form.contains(#""tags":["rain"]"#) && form.contains(#""body":"Tea""#))
         }
 
@@ -114,6 +115,12 @@ extension Network {
             #expect(try await Entries.tags() == [TagCount(name: "trip", count: 2)])
             #expect(try await Photos.tags().map(\.name) == ["trip"])
             #expect(Server.calls.map(\.query) == [[:], ["on": "photos"]])
+        }
+
+        @Test("The wall shows the thumbnail and the detail page the large copy") func sizes() async {
+            Server.answer { _ in (200, "text") }
+            for thumbnail in [true, false] { _ = try? await Photos.image(.sample, thumbnail: thumbnail) }
+            #expect(Server.calls.map(\.query) == [["size": "thumb"], ["size": "large"]])
         }
 
         @Test("A photo that is not an image is reported") func unreadable() async throws {

@@ -104,12 +104,7 @@ struct EntryDocument: Decodable {
             favorite: meta.favorite != nil,
             archived: meta.archived != nil,
             photos: (photos ?? []).map { photo in
-                Photo(
-                    id: photo.id, entryId: meta.id, caption: body, tags: meta.tags,
-                    width: photo.width, height: photo.height, takenAt: photo.takenAt,
-                    occurredAt: meta.occurred.timeIntervalSince1970 * 1000,
-                    geo: photo.geo, thumbHash: photo.thumbHash
-                )
+                Photo(photo, entryId: meta.id, caption: body, tags: meta.tags, occurredAt: meta.occurred.timeIntervalSince1970 * 1000)
             }
         )
     }
@@ -117,10 +112,14 @@ struct EntryDocument: Decodable {
 
 struct EntryPhoto: Decodable {
     let id: String
+    let version: String
     let width: Int
     let height: Int
     let takenAt: Double?
+    let offset: Int?
     let geo: Photo.Geo?
+    let place: String?
+    let exif: Photo.Exif
     let thumbHash: String
 }
 
@@ -222,26 +221,32 @@ struct PhotoMeta: Encodable {
     let width: Int
     let height: Int
     let thumbHash: String
-    let takenAt: Int?
-    let geo: Photo.Geo?
+    let details: PhotoMetadata
 
     func encode(to encoder: any Encoder) throws {
         var meta = encoder.container(keyedBy: Key.self)
         try meta.encode(width, forKey: .width)
         try meta.encode(height, forKey: .height)
         try meta.encode(thumbHash, forKey: .thumbHash)
-        try meta.encode(takenAt, forKey: .takenAt)
-        try meta.encode(geo, forKey: .geo)
+        try meta.encode(details.takenAt, forKey: .takenAt)
+        try meta.encode(details.offset, forKey: .offset)
+        try meta.encode(details.geo, forKey: .geo)
+        try meta.encode(details.altitude, forKey: .altitude)
         try meta.encodeNil(forKey: .place)
-        var exif = meta.nestedContainer(keyedBy: Key.self, forKey: .exif)
-        for key in [Key.camera, .lens, .focalLength, .fNumber, .exposure, .iso, .film] {
-            try exif.encodeNil(forKey: key)
-        }
+        var exif = meta.nestedContainer(keyedBy: Photo.Exif.CodingKeys.self, forKey: .exif)
+        try exif.encode(details.exif.camera, forKey: .camera)
+        try exif.encode(details.exif.lens, forKey: .lens)
+        try exif.encode(details.exif.focalLength, forKey: .focalLength)
+        try exif.encode(details.exif.focalLength35, forKey: .focalLength35)
+        try exif.encode(details.exif.fNumber, forKey: .fNumber)
+        try exif.encode(details.exif.exposure, forKey: .exposure)
+        try exif.encode(details.exif.exposureBias, forKey: .exposureBias)
+        try exif.encode(details.exif.iso, forKey: .iso)
+        try exif.encode(details.exif.film, forKey: .film)
     }
 
     enum Key: String, CodingKey {
-        case width, height, thumbHash, takenAt, geo, place, exif
-        case camera, lens, focalLength, fNumber, exposure, iso, film
+        case width, height, thumbHash, takenAt, offset, geo, altitude, place, exif
     }
 }
 
@@ -256,7 +261,39 @@ public struct Photo: Decodable, Identifiable, Hashable, Sendable {
         }
     }
 
+    public struct Exif: Decodable, Hashable, Sendable {
+        public let camera: String?
+        public let lens: String?
+        public let focalLength: Double?
+        public let focalLength35: Double?
+        public let fNumber: Double?
+        public let exposure: Double?
+        public let exposureBias: Double?
+        public let iso: Int?
+        public let film: String?
+
+        enum CodingKeys: String, CodingKey {
+            case camera, lens, focalLength, focalLength35, fNumber, exposure, exposureBias, iso, film
+        }
+
+        public var marks: [String] {
+            let decimal = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))
+            var marks: [String] = []
+            if let focal = focalLength35 == nil ? focalLength : focalLength35 { marks.append("\(Int(focal.rounded()))mm") }
+            if let fNumber { marks.append("f/\(fNumber.formatted(decimal))") }
+            if let exposure {
+                marks.append(exposure >= 1 ? "\(exposure.formatted(decimal))s" : "1/\(Int((1 / exposure).rounded()))s")
+            }
+            if let exposureBias, exposureBias != 0 {
+                marks.append("\(exposureBias > 0 ? "+" : "−")\(abs(exposureBias).formatted(decimal)) EV")
+            }
+            if let iso { marks.append("ISO \(iso)") }
+            return marks
+        }
+    }
+
     public let id: String
+    public let version: String
     public let entryId: String
     public let thumbHash: String?
     /// The first paragraph of the entry's text, empty when the entry has none.
@@ -266,16 +303,19 @@ public struct Photo: Decodable, Identifiable, Hashable, Sendable {
     public let tags: [String]
     public let date: Date?
     public let description: String?
+    public let zone: TimeZone
     public let geo: Geo?
+    public let place: String?
+    public let exif: Exif
 
     /// The public entry page; it opens only for entries shared from a Pro workspace.
     public var shareURL: URL { Identity.origin.appending(path: "e/\(entryId)") }
     public var ratio: Double { Double(width) / Double(height) }
     public var placeholder: CGImage? { thumbHash.map(ThumbHash.image) }
 
-    init(id: String, entryId: String, caption: String, tags: [String], width: Int, height: Int,
-         takenAt: Double?, occurredAt: Double, geo: Geo?, thumbHash: String) {
-        self.id = id
+    init(_ photo: EntryPhoto, entryId: String, caption: String, tags: [String], occurredAt: Double) {
+        id = photo.id
+        version = photo.version
         self.entryId = entryId
         if let gap = caption.range(of: "\n\n") {
             let rest = caption[gap.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -286,32 +326,30 @@ public struct Photo: Decodable, Identifiable, Hashable, Sendable {
             self.description = nil
         }
         self.tags = tags
-        self.width = width
-        self.height = height
-        let milliseconds = if let takenAt { takenAt } else { occurredAt }
-        self.date = Date(timeIntervalSince1970: milliseconds / 1000)
-        self.geo = geo
-        self.thumbHash = Photo.hex(base64URL: thumbHash)
+        width = photo.width
+        height = photo.height
+        let milliseconds = if let takenAt = photo.takenAt { takenAt } else { occurredAt }
+        date = Date(timeIntervalSince1970: milliseconds / 1000)
+        zone = if let offset = photo.offset { TimeZone(secondsFromGMT: offset * 60)! } else { .current }
+        geo = photo.geo
+        place = photo.place
+        exif = photo.exif
+        thumbHash = Photo.hex(base64URL: photo.thumbHash)
     }
 
     public init(from decoder: any Decoder) throws {
         let item = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(
-            id: item.decode(String.self, forKey: .id),
+            EntryPhoto(from: decoder),
             entryId: item.decode(String.self, forKey: .entryId),
             caption: item.decode(String.self, forKey: .caption),
             tags: item.decode([String].self, forKey: .tags),
-            width: item.decode(Int.self, forKey: .width),
-            height: item.decode(Int.self, forKey: .height),
-            takenAt: item.decodeIfPresent(Double.self, forKey: .takenAt),
-            occurredAt: item.decode(Double.self, forKey: .occurredAt),
-            geo: item.decodeIfPresent(Geo.self, forKey: .geo),
-            thumbHash: item.decode(String.self, forKey: .thumbHash)
+            occurredAt: item.decode(Double.self, forKey: .occurredAt)
         )
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, entryId, caption, tags, width, height, takenAt, occurredAt, geo, thumbHash
+        case entryId, caption, tags, occurredAt
     }
 
     static func hex(base64URL value: String) -> String? {
@@ -320,14 +358,8 @@ public struct Photo: Decodable, Identifiable, Hashable, Sendable {
         return Data(base64Encoded: base64).map { $0.map { String(format: "%02x", $0) }.joined() }
     }
 
-    static func base64URL(hex value: String) -> String {
-        var bytes = Data()
-        var rest = Substring(value)
-        while let byte = UInt8(rest.prefix(2), radix: 16), rest.count >= 2 {
-            bytes.append(byte)
-            rest = rest.dropFirst(2)
-        }
-        return bytes.base64EncodedString()
+    static func base64URL(_ bytes: [UInt8]) -> String {
+        Data(bytes).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
@@ -344,18 +376,18 @@ public struct PhotoPage: Decodable, Sendable {
     }
 }
 
-/// What a photo's own file says about it: EXIF capture time (local, with its offset when
-/// recorded) and GPS position.
 public struct PhotoMetadata: Hashable, Sendable {
-    public let captured: String?
+    public let takenAt: Int?
+    public let offset: Int?
     public let geo: Photo.Geo?
+    public let altitude: Double?
+    public let exif: Photo.Exif
 }
 
 struct PreparedPhoto {
     let original: Data
+    let type: String
+    let large: Data
     let thumbnail: Data
-    let width: Int
-    let height: Int
-    let thumbHash: String
-    let metadata: PhotoMetadata
+    let meta: PhotoMeta
 }

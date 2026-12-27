@@ -10,7 +10,7 @@ struct PhotoImage: View {
 
     @State private var image: CGImage?
 
-    /// Originals decode to a hundred megabytes and more, so the cache is bounded by size.
+    /// A large copy decodes to about twenty megabytes, so the cache is bounded by size.
     nonisolated(unsafe) private static let cache = {
         let cache = NSCache<NSString, CGImage>()
         cache.totalCostLimit = 256 << 20
@@ -37,7 +37,7 @@ struct PhotoImage: View {
             }
         }
         .animation(Theme.Motion.gentle, value: image)
-        .task(id: "\(photo.id)-\(thumbnail)") {
+        .task(id: Self.key(photo, thumbnail)) {
             if !thumbnail, Self.cache.object(forKey: Self.key(photo, false)) == nil,
                let loaded = await Self.load(photo, thumbnail: true) { image = loaded }
             if let loaded = await Self.load(photo, thumbnail: thumbnail) { image = loaded }
@@ -45,7 +45,7 @@ struct PhotoImage: View {
     }
 
     nonisolated private static func key(_ photo: Photo, _ thumbnail: Bool) -> NSString {
-        "\(photo.id)-\(thumbnail)" as NSString
+        "\(photo.id)-\(photo.version)-\(thumbnail)" as NSString
     }
 
     /// Nil when cancelled or after logging the failure, leaving the placeholder in place.

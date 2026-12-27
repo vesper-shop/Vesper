@@ -194,7 +194,7 @@ struct EntryEditor: View {
                 }
                 .animation(Theme.Motion.quick, value: suggestions.map(\.name))
                 .animation(Theme.Motion.gentle, value: attachments.map(\.id))
-                .photosPicker(isPresented: $picking, selection: $picked, maxSelectionCount: Entry.photoLimit - attachments.count, matching: .images)
+                .photosPicker(isPresented: $picking, selection: $picked, maxSelectionCount: Entry.photoLimit - attachments.count, matching: .images, preferredItemEncoding: .current)
                 .onChange(of: picked) {
                     let items = picked
                     guard !items.isEmpty else { return }

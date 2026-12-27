@@ -110,7 +110,9 @@ func document(_ id: String, visibility: String = "private", archived: Bool = fal
 /// A photo as `/api/photos` returns it.
 func photo(_ id: String, day: Int = 1) -> String {
     """
-    {"id":"\(id)","entryId":"e","caption":"photo \(id)","tags":[],"width":4,"height":3,"takenAt":null,
-    "occurredAt":\(1_777_622_400_000 + (day - 1) * 86_400_000),"geo":null,"thumbHash":"VRgKFQKAhcJ4h2hotWelaGHACDNb"}
+    {"id":"\(id)","entryId":"e","caption":"photo \(id)","tags":[],"version":"1","width":4,"height":3,"takenAt":null,
+    "occurredAt":\(1_777_622_400_000 + (day - 1) * 86_400_000),"offset":null,"geo":null,"place":null,
+    "exif":{"camera":null,"lens":null,"focalLength":null,"focalLength35":null,"fNumber":null,"exposure":null,"exposureBias":null,"iso":null,"film":null},
+    "thumbHash":"VRgKFQKAhcJ4h2hotWelaGHACDNb"}
     """
 }

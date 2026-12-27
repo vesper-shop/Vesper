@@ -88,17 +88,32 @@ struct PhotoDetailView: View {
             }
             HStack(spacing: Theme.Space.sm) {
                 if let date = photo.date {
-                    Text(date, format: .dateTime.year().month().day().hour().minute())
+                    Text(date, format: Date.FormatStyle(timeZone: photo.zone).year().month().day().hour().minute())
                 }
                 if let map = photo.mapURL {
                     Link(destination: map) {
-                        Label("Map", systemImage: "mappin.and.ellipse")
+                        if let place = photo.place {
+                            Label(place, systemImage: "mappin.and.ellipse")
+                        } else {
+                            Label("Map", systemImage: "mappin.and.ellipse")
+                        }
                     }
+                } else if let place = photo.place {
+                    Label(place, systemImage: "mappin.and.ellipse")
                 }
                 Text("\(photo.width)×\(photo.height)")
             }
             .font(Theme.Font.meta)
             .opacity(0.75)
+
+            if photo.exif.camera != nil || !photo.exif.marks.isEmpty {
+                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                    if let camera = photo.exif.camera { Text(camera) }
+                    if !photo.exif.marks.isEmpty { Text(photo.exif.marks.joined(separator: "  ")) }
+                }
+                .font(Theme.Font.meta)
+                .opacity(0.75)
+            }
 
             if let description = photo.description, !description.isEmpty {
                 ScrollView {

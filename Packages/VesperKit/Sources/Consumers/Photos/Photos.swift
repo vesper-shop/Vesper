@@ -44,7 +44,7 @@ public enum Photos {
         let data = try await Client().data(
             "photos/\(photo.id)",
             method: "GET",
-            query: [.init(name: "size", value: thumbnail ? "thumb" : "original")],
+            query: [.init(name: "size", value: thumbnail ? "thumb" : "large")],
             operation: "Read photo"
         )
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -55,9 +55,5 @@ public enum Photos {
               ] as CFDictionary)
         else { throw ConsumerError.media("the photo is not a supported image") }
         return image
-    }
-
-    static func milliseconds(_ value: String) -> Int? {
-        Client.date(value).map { Int($0.timeIntervalSince1970 * 1000) }
     }
 }

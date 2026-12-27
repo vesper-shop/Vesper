@@ -28,9 +28,17 @@ extension Photo {
       "tags": ["travel"],
       "width": 5712,
       "height": 4284,
+      "version": "4f1d2c9ab07e",
       "takenAt": 1792690378652,
+      "offset": 60,
       "occurredAt": 1792690378652,
       "geo": { "lat": 53.480861, "lng": -2.234686 },
+      "place": "Manchester",
+      "exif": {
+        "camera": "Apple iPhone 17", "lens": "iPhone 17 back dual wide camera 5.96mm f/1.6",
+        "focalLength": 5.96, "focalLength35": 26, "fNumber": 1.6, "exposure": 0.005,
+        "exposureBias": -0.3, "iso": 64, "film": null
+      },
       "thumbHash": "VRgKFQKAhcJ4h2hotWelaGHACDNb"
     }
     """.utf8))
