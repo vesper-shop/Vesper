@@ -1,0 +1,16 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.B9ZI2SGc.js";var i=JSON.parse(`{"title":"导出与导入","description":"","frontmatter":{},"headers":[],"relativePath":"zh/guide/backup.md","filePath":"zh/guide/backup.md","lastUpdated":1798408688000}`),a=n({name:`zh/guide/backup.md`},[[`render`,function(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e(`<h1 id="导出与导入" tabindex="-1">导出与导入 <a class="header-anchor" href="#导出与导入" aria-label="Permalink to “导出与导入”">​</a></h1><p>无论什么套餐，你都可以随时把所有内容导出来，也可以再导回去。</p><h2 id="导出" tabindex="-1">导出 <a class="header-anchor" href="#导出" aria-label="Permalink to “导出”">​</a></h2><p>点 <strong>设置 → 套餐与数据 → 导出</strong>。浏览器会通过你的会话下载每条记录和每张照片，打包成一个 zip，文件名形如 <code>vesper-20261114.zip</code>。照片多的话需要一段时间，下载开始前请不要关闭标签页。</p><p>在终端里，<a href="./cli"><code>vesper export</code></a> 会保存同样的归档。</p><p>zip 里是可以直接阅读的文件，不是密文：</p><div class="language-" dir="ltr"><button title="Copy code" data-copied="Copied" class="copy"></button><span class="lang"></span><pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;" tabindex="0" dir="ltr"><code><span class="line"><span>entries/2026/11/{id}.md    每条记录一个 Markdown 文件，元数据在 front matter 里</span></span>
+<span class="line"><span>photos/{id}.{ext}          每张原图，保持原来的格式</span></span>
+<span class="line"><span>photos.json                每张照片的尺寸、时间、地点和相机参数</span></span>
+<span class="line"><span>workspace/icon.png         空间图标</span></span>
+<span class="line"><span>manifest.json              格式版本、数量，以及每个文件的 SHA-256 校验值</span></span></code></pre></div><p>一条记录的文件长这样：</p><div class="language-text" dir="ltr"><button title="Copy code" data-copied="Copied" class="copy"></button><span class="lang">text</span><pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e;" tabindex="0" dir="ltr"><code><span class="line"><span>---</span></span>
+<span class="line"><span>id: 3f1c…</span></span>
+<span class="line"><span>created: 2026-11-12T14:03:00.000Z</span></span>
+<span class="line"><span>occurred: 2026-11-12T14:03:00.000Z</span></span>
+<span class="line"><span>visibility: private</span></span>
+<span class="line"><span>tags:</span></span>
+<span class="line"><span>  - 日常</span></span>
+<span class="line"><span>  - 咖啡</span></span>
+<span class="line"><span>photos:</span></span>
+<span class="line"><span>  - 9a2e…</span></span>
+<span class="line"><span>---</span></span>
+<span class="line"><span>下午在咖啡馆待了一下午，终于把草稿写完了。</span></span></code></pre></div><p>这些文件可以用任何 Markdown 编辑器打开，整个文件夹也可以直接当 Obsidian 仓库用。</p><p>请把导出文件放在安全的地方。和空间不同，它没有加密。</p><h2 id="导入" tabindex="-1">导入 <a class="header-anchor" href="#导入" aria-label="Permalink to “导入”">​</a></h2><p>点 <strong>设置 → 套餐与数据 → 导入</strong>，选一个 Vesper 导出的 zip。Vesper 会先用校验值核对每个文件，有缺失或损坏就停下。然后逐条添加记录和照片。</p><p>空间里已经有的记录会保持原样，所以同一个 zip 导入两次也没关系。导入的记录和新写的一样占用存储额度。</p><p>导入只支持 Vesper 自己的导出格式，暂不支持其他应用。</p>`,15)]])}]]);export{i as __pageData,a as default};
